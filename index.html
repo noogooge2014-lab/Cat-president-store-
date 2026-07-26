@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0"
   />
 
-  <title>야키소바 주문</title>
+  <title>상품 주문</title>
 
   <script src="https://js.tosspayments.com/v2/standard"></script>
 
@@ -75,6 +75,33 @@
         linear-gradient(135deg, #ff9f43, #ff7043);
       font-size: 92px;
       user-select: none;
+    }
+
+    .product-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .product-media {
+      background: #111417;
+    }
+
+    .product-media img,
+    .product-media video {
+      display: block;
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      background: #111417;
+    }
+
+    .summary-empty {
+      margin: 0;
+      padding: 18px 0;
+      color: #8b95a1;
+      text-align: center;
     }
 
     .content {
@@ -333,6 +360,11 @@
         height: 190px;
       }
 
+      .product-media img,
+      .product-media video {
+        height: 190px;
+      }
+
       .content {
         padding: 21px;
       }
@@ -343,9 +375,9 @@
 <body>
   <main class="page">
     <header class="header">
-      <h1>야키소바 주문</h1>
+      <h1>상품 주문</h1>
       <p>
-        수량을 선택한 후 토스페이먼츠 결제창에서 결제를 진행하세요.
+        원하는 상품을 각각 수량을 정해 담고, 토스페이먼츠 결제창에서 한 번에 결제하세요.
       </p>
     </header>
 
@@ -371,50 +403,21 @@
     </section>
 
     <div id="orderArea">
+      <div id="productsList" class="product-list"></div>
+
       <section class="card">
-        <div class="food-image" aria-label="야키소바">
-          🍜
-        </div>
-
         <div class="content">
-          <span class="badge">인기 메뉴</span>
-
-          <h2 class="product-title">야키소바</h2>
-
-          <p class="description">
-            쫄깃한 면과 채소를 고소한 소스에 볶아 만든 일본식 볶음면입니다.
-          </p>
-
-          <div class="row">
-            <div>
-              <div class="row-label">가격</div>
-              <div class="unit-price">1개 기준</div>
-            </div>
-
-            <strong>1,000원</strong>
-          </div>
-
-          <div class="row">
-            <label for="quantity" class="row-label">수량</label>
-
-            <select id="quantity">
-              <option value="1">1개</option>
-              <option value="2">2개</option>
-              <option value="3">3개</option>
-              <option value="4">4개</option>
-              <option value="5">5개</option>
-            </select>
-          </div>
+          <div id="summaryList"></div>
 
           <div class="row total-row">
             <span class="total-label">총 결제금액</span>
-            <strong id="totalPrice" class="total-price">1,000원</strong>
+            <strong id="totalPrice" class="total-price">0원</strong>
           </div>
         </div>
       </section>
 
       <section class="customer-section">
-        <h2>주문자 정보</h2>
+        <h2>주문자 정보 (선택 입력)</h2>
 
         <div class="field">
           <label for="customerName">이름</label>
@@ -439,11 +442,12 @@
         </div>
       </section>
 
-      <button id="payButton" class="pay-button" type="button">
-        1,000원 결제하기
+      <button id="payButton" class="pay-button" type="button" disabled>
+        상품을 선택해주세요
       </button>
 
       <p class="notice">
+        주문자 정보는 입력하지 않아도 결제를 진행할 수 있습니다.<br />
         테스트 클라이언트 키를 사용하면 실제 금액이 청구되지 않습니다.<br />
         실결제 운영 전에는 서버 측 주문 금액 검증과 주문 DB가 필요합니다.
       </p>
@@ -456,14 +460,38 @@
      * test_gck_ 또는 test_ck_ 형태의 클라이언트 키입니다.
      * 시크릿 키를 여기에 넣으면 안 됩니다.
      */
-    const CLIENT_KEY = "test_ck_0RnYX2w532EK6nvPpl118NeyqApQ";
+    const CLIENT_KEY = "test_ck_Gv6LjeKD8aKb5O1WPkv4VwYxAdXy";
 
-    const PRODUCT = {
-      name: "야키소바",
-      unitPrice: 1000
-    };
+    const PRODUCTS = [
+      {
+        id: "ice_cream",
+        name: "아이스크림",
+        price: 5000,
+        type: "image",
+        src: "https://github.com/SharpDefine-official/2026_creaction_AXDX_advanced/blob/main/files/%EC%95%84%EC%9D%B4%EC%8A%A4%ED%81%AC%EB%A6%BC.png?raw=true"
+      },
+      {
+        id: "patbingsu",
+        name: "팥빙수",
+        price: 10000,
+        type: "image",
+        src: "https://github.com/SharpDefine-official/2026_creaction_AXDX_advanced/blob/main/files/%ED%8C%A5%EB%B9%99%EC%88%98.png?raw=true"
+      },
+      {
+        id: "test_video",
+        name: "테스트 동영상",
+        price: 50000,
+        type: "video",
+        src: "https://github.com/SharpDefine-official/2026_creaction_AXDX_advanced/raw/refs/heads/main/files/test_video.mp4"
+      }
+    ];
 
-    const quantitySelect = document.getElementById("quantity");
+    let quantities = PRODUCTS.map(() => 0);
+
+    const productsListElement =
+      document.getElementById("productsList");
+
+    const summaryListElement = document.getElementById("summaryList");
     const totalPriceElement = document.getElementById("totalPrice");
     const payButton = document.getElementById("payButton");
     const customerNameInput = document.getElementById("customerName");
@@ -481,19 +509,110 @@
       return new Intl.NumberFormat("ko-KR").format(amount) + "원";
     }
 
-    function getQuantity() {
-      return Number(quantitySelect.value);
+    function getSelectedItems() {
+      return PRODUCTS.map((product, index) => ({
+        product,
+        quantity: quantities[index]
+      })).filter((item) => item.quantity > 0);
     }
 
     function getTotalAmount() {
-      return PRODUCT.unitPrice * getQuantity();
+      return getSelectedItems().reduce(
+        (sum, item) => sum + item.product.price * item.quantity,
+        0
+      );
     }
 
-    function updatePrice() {
+    function buildOrderName(items) {
+      if (items.length === 0) {
+        return "";
+      }
+
+      const first = items[0];
+      const firstLabel =
+        first.quantity > 1
+          ? `${first.product.name} ${first.quantity}개`
+          : first.product.name;
+
+      return items.length === 1
+        ? firstLabel
+        : `${firstLabel} 외 ${items.length - 1}건`;
+    }
+
+    function updateSummary() {
+      const items = getSelectedItems();
       const amount = getTotalAmount();
 
       totalPriceElement.textContent = formatWon(amount);
+
+      if (items.length === 0) {
+        summaryListElement.innerHTML =
+          '<p class="summary-empty">담긴 상품이 없습니다.</p>';
+        payButton.textContent = "상품을 선택해주세요";
+        payButton.disabled = true;
+        return;
+      }
+
+      summaryListElement.innerHTML = items
+        .map(
+          (item) => `
+            <div class="row">
+              <span class="row-label">${escapeHtml(item.product.name)} × ${item.quantity}</span>
+              <strong>${formatWon(item.product.price * item.quantity)}</strong>
+            </div>
+          `
+        )
+        .join("");
+
       payButton.textContent = `${formatWon(amount)} 결제하기`;
+      payButton.disabled = false;
+    }
+
+    function renderProducts() {
+      const quantityOptions = [0, 1, 2, 3, 4, 5]
+        .map((n) => `<option value="${n}">${n}개</option>`)
+        .join("");
+
+      productsListElement.innerHTML = PRODUCTS.map((product, index) => {
+        const media =
+          product.type === "video"
+            ? `<video src="${product.src}" controls muted playsinline preload="metadata"></video>`
+            : `<img src="${product.src}" alt="${escapeHtml(product.name)}" />`;
+
+        return `
+          <section class="product-card card" data-index="${index}">
+            <div class="product-media">${media}</div>
+            <div class="content">
+              <h2 class="product-title">${escapeHtml(product.name)}</h2>
+
+              <div class="row">
+                <div class="row-label">가격</div>
+                <strong>${formatWon(product.price)}</strong>
+              </div>
+
+              <div class="row">
+                <label for="qty-${index}" class="row-label">수량</label>
+                <select id="qty-${index}" class="qty-select" data-index="${index}">
+                  ${quantityOptions}
+                </select>
+              </div>
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      productsListElement
+        .querySelectorAll(".qty-select")
+        .forEach((select) => {
+          select.addEventListener("change", onQuantityChange);
+        });
+    }
+
+    function onQuantityChange(event) {
+      const index = Number(event.target.dataset.index);
+      quantities[index] = Number(event.target.value);
+
+      updateSummary();
     }
 
     function createRandomId(prefix) {
@@ -510,7 +629,7 @@
        * 토스 orderId는 영문, 숫자, -, _를 사용하고
        * 6자 이상 64자 이하로 생성합니다.
        */
-      return createRandomId("YAKISOBA");
+      return createRandomId("ORDER");
     }
 
     function createCustomerKey() {
@@ -518,22 +637,14 @@
     }
 
     function validateOrderForm() {
-      const customerName = customerNameInput.value.trim();
+      if (getSelectedItems().length === 0) {
+        alert("주문할 상품을 선택해주세요.");
+        return false;
+      }
+
       const customerEmail = customerEmailInput.value.trim();
 
-      if (!customerName) {
-        alert("주문자 이름을 입력해주세요.");
-        customerNameInput.focus();
-        return false;
-      }
-
-      if (!customerEmail) {
-        alert("이메일을 입력해주세요.");
-        customerEmailInput.focus();
-        return false;
-      }
-
-      if (!customerEmailInput.checkValidity()) {
+      if (customerEmail && !customerEmailInput.checkValidity()) {
         alert("올바른 이메일 주소를 입력해주세요.");
         customerEmailInput.focus();
         return false;
@@ -557,10 +668,11 @@
         return;
       }
 
+      const items = getSelectedItems();
       const amount = getTotalAmount();
-      const quantity = getQuantity();
       const orderId = createOrderId();
       const customerKey = createCustomerKey();
+      const orderName = buildOrderName(items);
 
       /*
        * 리다이렉트 후 승인 금액을 한 번 더 비교하기 위한 값입니다.
@@ -571,8 +683,12 @@
         JSON.stringify({
           orderId,
           amount,
-          quantity,
-          orderName: `${PRODUCT.name} ${quantity}개`
+          orderName,
+          items: items.map((item) => ({
+            name: item.product.name,
+            unitPrice: item.product.price,
+            quantity: item.quantity
+          }))
         })
       );
 
@@ -586,7 +702,7 @@
           customerKey
         });
 
-        await payment.requestPayment({
+        const paymentParams = {
           method: "CARD",
 
           amount: {
@@ -595,13 +711,7 @@
           },
 
           orderId,
-          orderName:
-            quantity === 1
-              ? PRODUCT.name
-              : `${PRODUCT.name} ${quantity}개`,
-
-          customerName: customerNameInput.value.trim(),
-          customerEmail: customerEmailInput.value.trim(),
+          orderName,
 
           successUrl:
             window.location.origin +
@@ -612,12 +722,28 @@
             window.location.origin +
             window.location.pathname +
             "?payment=fail"
-        });
+        };
+
+        /*
+         * 주문자 정보는 선택 입력이므로 값이 있을 때만 전달합니다.
+         */
+        const customerName = customerNameInput.value.trim();
+        const customerEmail = customerEmailInput.value.trim();
+
+        if (customerName) {
+          paymentParams.customerName = customerName;
+        }
+
+        if (customerEmail) {
+          paymentParams.customerEmail = customerEmail;
+        }
+
+        await payment.requestPayment(paymentParams);
       } catch (error) {
         console.error(error);
 
         payButton.disabled = false;
-        updatePrice();
+        updateSummary();
 
         alert(
           error?.message ||
@@ -690,7 +816,7 @@
 
       try {
         const response = await fetch(
-          "/confirm",
+          "/.netlify/functions/confirm",
           {
             method: "POST",
             headers: {
@@ -731,9 +857,9 @@
         showResult({
           success: true,
           title: "결제가 완료되었습니다.",
-          message:
-            "야키소바 주문이 정상적으로 승인되었습니다.",
+          message: "주문이 정상적으로 승인되었습니다.",
           detail: `
+            ${buildOrderItemsDetailHtml(pendingOrder)}
             <strong>주문번호</strong>: ${escapeHtml(orderId)}<br />
             <strong>결제금액</strong>: ${formatWon(amount)}<br />
             <strong>결제상태</strong>: ${escapeHtml(result.status || "DONE")}
@@ -825,11 +951,29 @@
         .replaceAll("'", "&#039;");
     }
 
+    function buildOrderItemsDetailHtml(pendingOrder) {
+      if (pendingOrder?.items?.length) {
+        const lines = pendingOrder.items.map(
+          (item) =>
+            `${escapeHtml(item.name)} × ${item.quantity} (${formatWon(item.unitPrice * item.quantity)})`
+        );
+
+        return `<strong>주문상품</strong>:<br />${lines.join("<br />")}<br />`;
+      }
+
+      if (pendingOrder?.orderName) {
+        return `<strong>주문상품</strong>: ${escapeHtml(pendingOrder.orderName)}<br />`;
+      }
+
+      return "";
+    }
+
     function initializePage() {
-      quantitySelect.addEventListener("change", updatePrice);
+      renderProducts();
+
       payButton.addEventListener("click", requestPayment);
 
-      updatePrice();
+      updateSummary();
 
       const params = new URLSearchParams(window.location.search);
       const paymentResult = params.get("payment");
